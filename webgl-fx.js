@@ -18,9 +18,9 @@ vec2 fc(){vec2 f=gl_FragCoord.xy;
  if(U5.y>0.){float s=max(2.,floor(U5.y*24.)*2.);f=(floor(f/s)+.5)*s;}
  if(U5.x>0.){float w=R.y*mix(.09,.02,U5.x);float k=fract(f.x/w);f.x+=(k-.5)*w*1.2*U5.x;f.y+=sin(k*3.1416)*w*.1*U5.x;}
  vec2 d=f-M.xy;float r=R.y*(.05+U2.x*.45);float g=M.z*exp(-dot(d,d)/(r*r))*U2.y;int m=int(U1.w+.5);
- if(m==2)f+=normalize(d+.001)*g*r*.6;if(m==3)f-=normalize(d+.001)*g*r*.45;
+ if(m==2)f=M.xy+d*(1.-.62*g);if(m==3)f=M.xy+d*(1.+.9*g);
  if(m==4){float a=g*2.2;float c=cos(a),s=sin(a);f=M.xy+mat2(c,-s,s,c)*d;}
- if(m==6)f+=(M.xy-R*.5)*.06*M.z*U2.y;
+ if(m==6)f+=(M.xy-R*.5)*.16*M.z*U2.y;
  int kc=int(U2.z+.5);if(K.x<3.){vec2 e=f-K.yz;float L=length(e)/R.y;
   if(kc==5){float w=K.x*.6;f-=normalize(e+.001)*R.y*.035*sin((L-w)*40.)*exp(-pow((L-w)*10.,2.))*(1.-K.x/3.);}
   if(kc==7){float a=3.*exp(-L*L*14.)*pow(max(0.,1.-K.x/2.5),2.);float c=cos(a),s=sin(a);f=K.yz+mat2(c,-s,s,c)*e;}}
@@ -32,6 +32,8 @@ vec4 post(vec3 c){vec2 uv=gl_FragCoord.xy/R;
  vec2 d=gl_FragCoord.xy-M.xy;float r=R.y*(.05+U2.x*.45);int m=int(U1.w+.5);
  if(m==1){float g=M.z*exp(-dot(d,d)/(r*r*1.6));c*=mix(1.,.25+.75*g*2.,U2.y*M.z);c+=C3*g*.18*U2.y;}
  if(m==5)c=mix(c,C3,HT*.6*U2.y)+C3*HT*.15;
+ if(m>=2&&m<=4){float q=length(d)/r;float g=M.z*U2.y*exp(-q*q);float rim=M.z*U2.y*exp(-pow(q-.95,2.)*14.);
+  if(m==2)c*=1.+.14*g;if(m==3)c*=1.-.18*g;c+=mix(C3,vec3(1.),.3)*rim*.09;}
  int k=int(U2.z+.5);if(K.x<3.){vec2 e=gl_FragCoord.xy-K.yz;float L=length(e)/R.y;
   if(k==1)c+=C3*exp(-pow(L-K.x*.55,2.)*260.)*(1.-K.x/2.)*.45;
   if(k==2)c+=C3*exp(-L*L*18.)*max(0.,1.-K.x*1.4)*.6;
@@ -120,7 +122,6 @@ function mount(el,src,cfg,o){o=o||{};cfg=Object.assign({},DEF,cfg);const cv=docu
 
 G.WebGLFX={HEAD,Engine,Field,mount,clock,hex,DEF,CUR,CLK,SCR};
 })(window);
-
 /* Effect library. One entry = one effect: name, category, weight, four sliders (P.xyzw, 0–1), three looks and the shader.
    Shader: vec3 fx(vec2 F) — F is the pixel after cursor/scale warps; MM = cursor (xy px, z = presence); T = time. */
 (function(G){'use strict';

@@ -192,6 +192,8 @@
 .ax .code{border-radius:4px;box-shadow:inset 0 0 0 1px var(--line);display:flex;flex-direction:column;min-width:0;background:rgba(255,255,255,.02)}
 .ax .codeHead{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 12px 12px 20px;box-shadow:0 1px 0 var(--line);font:500 12px/16px var(--sans);text-transform:uppercase;color:var(--fg2)}
 .ax #codeTxt{margin:0;padding:20px;font:400 14px/22px var(--mono);color:var(--fg);white-space:pre;overflow:auto;height:420px;tab-size:2;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.2) transparent}
+.ax .code pre{margin:0;padding:20px;font:400 14px/22px var(--mono);color:var(--fg);white-space:pre;overflow:auto;max-height:420px;max-width:100%;tab-size:2;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.2) transparent;user-select:text;-webkit-user-select:text}
+.ax .shBody,.ax .shRight,.ax .shMain{overflow-x:hidden}
 @media (max-width:1100px){.ax #app{grid-template-columns:minmax(0,1fr) 340px;column-gap:32px;padding:24px}
 .ax #info{display:none}
 .ax #acts{gap:8px}
@@ -329,7 +331,9 @@
 .ax .sw2{position:relative;width:28px;height:28px;border-radius:6px;box-shadow:inset 0 0 0 1px var(--line2);overflow:hidden;cursor:pointer}
 .ax .sw2 input{position:absolute;inset:-8px;width:44px;height:44px;opacity:0;cursor:pointer;border:0;padding:0}
 .ax .cr .hexIn{height:28px;padding:0 8px;font:400 14px/28px var(--mono)}
-.ax .recent{display:flex;gap:6px;flex-wrap:wrap}
+.ax .recent{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.ax .recent .cap{margin-right:6px}
+.ax .cr.tgt label{color:var(--fg)}
 .ax .recent button{width:20px;height:20px;border-radius:5px;box-shadow:inset 0 0 0 1px var(--line2)}
 .ax .recent button:hover{box-shadow:inset 0 0 0 1px var(--fg)}
 .ax .th canvas{background:#000}
@@ -505,9 +509,9 @@ vec2 fc(){vec2 f=gl_FragCoord.xy;
  if(U5.y>0.){float s=max(2.,floor(U5.y*24.)*2.);f=(floor(f/s)+.5)*s;}
  if(U5.x>0.){float w=R.y*mix(.09,.02,U5.x);float k=fract(f.x/w);f.x+=(k-.5)*w*1.2*U5.x;f.y+=sin(k*3.1416)*w*.1*U5.x;}
  vec2 d=f-M.xy;float r=R.y*(.05+U2.x*.45);float g=M.z*exp(-dot(d,d)/(r*r))*U2.y;int m=int(U1.w+.5);
- if(m==2)f+=normalize(d+.001)*g*r*.6;if(m==3)f-=normalize(d+.001)*g*r*.45;
+ if(m==2)f=M.xy+d*(1.-.62*g);if(m==3)f=M.xy+d*(1.+.9*g);
  if(m==4){float a=g*2.2;float c=cos(a),s=sin(a);f=M.xy+mat2(c,-s,s,c)*d;}
- if(m==6)f+=(M.xy-R*.5)*.06*M.z*U2.y;
+ if(m==6)f+=(M.xy-R*.5)*.16*M.z*U2.y;
  int kc=int(U2.z+.5);if(K.x<3.){vec2 e=f-K.yz;float L=length(e)/R.y;
   if(kc==5){float w=K.x*.6;f-=normalize(e+.001)*R.y*.035*sin((L-w)*40.)*exp(-pow((L-w)*10.,2.))*(1.-K.x/3.);}
   if(kc==7){float a=3.*exp(-L*L*14.)*pow(max(0.,1.-K.x/2.5),2.);float c=cos(a),s=sin(a);f=K.yz+mat2(c,-s,s,c)*e;}}
@@ -519,6 +523,8 @@ vec4 post(vec3 c){vec2 uv=gl_FragCoord.xy/R;
  vec2 d=gl_FragCoord.xy-M.xy;float r=R.y*(.05+U2.x*.45);int m=int(U1.w+.5);
  if(m==1){float g=M.z*exp(-dot(d,d)/(r*r*1.6));c*=mix(1.,.25+.75*g*2.,U2.y*M.z);c+=C3*g*.18*U2.y;}
  if(m==5)c=mix(c,C3,HT*.6*U2.y)+C3*HT*.15;
+ if(m>=2&&m<=4){float q=length(d)/r;float g=M.z*U2.y*exp(-q*q);float rim=M.z*U2.y*exp(-pow(q-.95,2.)*14.);
+  if(m==2)c*=1.+.14*g;if(m==3)c*=1.-.18*g;c+=mix(C3,vec3(1.),.3)*rim*.09;}
  int k=int(U2.z+.5);if(K.x<3.){vec2 e=gl_FragCoord.xy-K.yz;float L=length(e)/R.y;
   if(k==1)c+=C3*exp(-pow(L-K.x*.55,2.)*260.)*(1.-K.x/2.)*.45;
   if(k==2)c+=C3*exp(-L*L*18.)*max(0.,1.-K.x*1.4)*.6;
@@ -962,9 +968,11 @@ function colorRow(label,key){const d=document.createElement('div');d.className='
   const apply=(h,final)=>{if(!/^#[0-9a-f]{6}$/i.test(h))return;C()[key]=h.toLowerCase();sw.style.background=h;pk.value=h;if(document.activeElement!==hx)hx.value=h;change(key,final);if(final){addRecent(h);commit()}};
   pk.addEventListener('input',()=>apply(pk.value,false));pk.addEventListener('change',()=>{apply(pk.value,true);syncPanel()});
   hx.addEventListener('input',()=>{let h=hx.value.trim();if(h[0]!=='#')h='#'+h;if(/^#[0-9a-f]{3}$/i.test(h))h='#'+[...h.slice(1)].map(x=>x+x).join('');apply(h,false)});
-  hx.addEventListener('change',()=>{apply(C()[key],true);hx.value=C()[key]});d.dataset.key=key;return d}
-function recentRow(keys){if(!recent.length)return null;const d=document.createElement('div');d.className='recent';d.title='Recent colors — click to use for text, Shift-click for background';
-  recent.forEach(h=>{const b=document.createElement('button');b.style.background=h;b.title=h;b.addEventListener('click',e=>{const k=e.shiftKey?keys[1]:keys[0];C()[k]=h;change(k,true);commit();syncPanel()});d.appendChild(b)});return d}
+  hx.addEventListener('change',()=>{apply(C()[key],true);hx.value=C()[key]});d.dataset.key=key;
+  if((S.lastCK||'c1')===key)d.classList.add('tgt');d.addEventListener('focusin',()=>{S.lastCK=key;[...d.parentNode.querySelectorAll('.cr')].forEach(x=>x.classList.toggle('tgt',x===d))});return d}
+function recentRow(){if(!recent.length)return null;const d=document.createElement('div');d.className='recent';
+  d.innerHTML='<span class="cap">Your colors</span>';d.title='Colors you typed or picked yourself. Click one to put it into the selected color.';
+  recent.forEach(h=>{const b=document.createElement('button');b.style.background=h;b.title=h+' — click to use for '+({c0:'Background',c1:'Color 1',c2:'Color 2',c3:'Highlight'}[S.lastCK||'c1']);b.addEventListener('click',()=>{const k=S.lastCK||'c1';C()[k]=h;S.palTouched=true;change(k,true);commit();syncPanel()});d.appendChild(b)});return d}
 function sec(title,resetKeys,...kids){const s=document.createElement('div');s.className='sec';const h=document.createElement('h4');h.innerHTML=`<span>${title}</span>`;
   if(resetKeys){const r=document.createElement('button');r.className='lnk';r.textContent='reset';r.title='Reset this tab';r.addEventListener('click',()=>{resetKeys.forEach(k=>C()[k]=DEF[k]);change(resetKeys[0],true,true);commit();syncPanel();toast('Reset — Undo brings it back')});h.appendChild(r)}
   s.appendChild(h);kids.flat().forEach(k=>k&&s.appendChild(k));return s}
@@ -1068,7 +1076,7 @@ function syncPanel(){const b=$('pbody'),c=C(),t=S.ptab,f=fxOf(c.fx);b.innerHTML=
     b.appendChild(sec(f.name,KEYS_FX.slice(1),lk,...f.params.map(([n],i)=>slider(n,'p'+i,0,1,.01,pct,{def:f.params[i][1]})),slider('Scale','scale',.5,2,.01,v=>v.toFixed(2)+'×',{tip:'Zooms the pattern in or out'})));
     b.appendChild(more('fx',slider('Seed','seed',0,10,.01,v=>v.toFixed(2),{tip:'A different random layout of the same effect'})));}
   if(t==='co'){const sh=document.createElement('button');sh.className='btn sm';sh.innerHTML=ico(I.shuffle,14)+' shuffle';sh.title='Swap the three colors around';sh.addEventListener('click',()=>{[c.c1,c.c2,c.c3]=[c.c3,c.c1,c.c2];S.palTouched=true;commit();syncPanel()});
-    b.appendChild(sec('Palette',KEYS_CO,palChips(),colorRow('Background','c0'),colorRow('Color 1','c1'),colorRow('Color 2','c2'),colorRow('Highlight','c3'),recentRow(['c2','c0']),sh));
+    b.appendChild(sec('Palette',KEYS_CO,palChips(),colorRow('Background','c0'),colorRow('Color 1','c1'),colorRow('Color 2','c2'),colorRow('Highlight','c3'),recentRow(),sh));
     b.appendChild(more('co',slider('Brightness','bri',-1,1,.01,bi),slider('Contrast','con',-1,1,.01,bi),slider('Saturation','sat',-1,1,.01,bi),slider('Dim','dim',0,1,.01,pct,{tip:'Darkens the effect so text on top stays readable'}),
       toggle('Transparent background','bgT','The background color becomes see-through in PNG and on your site')));}
   if(t==='mo'){const mn={drift:'Moves at a steady pace.',pulse:'Speeds up and slows down like breathing.',still:'A frozen frame — no motion at all.'};
